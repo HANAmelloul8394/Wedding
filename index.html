@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>הדרך אל החופה</title>
+<style>
+body{margin:0;background:#fbf7ee;font-family:Arial,sans-serif;text-align:center;color:#2b2433}
+h1{color:#b8892b;margin:10px 4px 2px}
+#info{margin:0 0 8px;font-size:1.1rem}
+svg{width:100%;max-width:420px;display:block;margin:0 auto}
+</style>
+</head>
+<body>
+<h1>הדרך אל החופה</h1>
+<p id="info"></p>
+<svg id="road" style="direction:ltr" xmlns="http://www.w3.org/2000/svg"></svg>
+
+<script>
+/* ===== הגדרות: כאן משנים ===== */
+var START   = "2026-12-18";  /* היום הראשון: ח' בטבת */
+var WEDDING = "2027-02-15";  /* יום החופה: ח' באדר א' */
+var GROOM_IMG = "groom.jpg"; /* שם קובץ תמונת החתן */
+var CHAIR_IMG = "chair.jpg"; /* שם קובץ תמונת הכיסא / האולם */
+/* ================================ */
+
+var DAY = 86400000;
+function ymd(s){ var a=s.split("-").map(Number); return Date.UTC(a[0],a[1]-1,a[2],12); }
+
+var fmt = new Intl.DateTimeFormat("he-u-ca-hebrew",{timeZone:"UTC",day:"numeric",month:"long"});
+function gem(n){
+  if(n===15) return "ט״ו";
+  if(n===16) return "ט״ז";
+  var u=["","א","ב","ג","ד","ה","ו","ז","ח","ט"], t=["","י","כ","ל"];
+  var s=t[Math.floor(n/10)]+u[n%10];
+  return s.length>1 ? s.slice(0,-1)+"״"+s.slice(-1) : s+"׳";
+}
+function heb(ms){
+  var d="", m="";
+  fmt.formatToParts(new Date(ms)).forEach(function(p){
+    if(p.type==="day") d=p.value;
+    if(p.type==="month") m=p.value;
+  });
+  return gem(parseInt(d,10))+" "+m;
+}
+
+var N = Math.round((ymd(WEDDING)-ymd(START))/DAY)+1;          /* מספר הפסיעות */
+var today = new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Jerusalem"});
+var cur = Math.max(0, Math.min(N, Math.round((ymd(today)-ymd(START))/DAY)+1)); /* איפה החתן */
+
+var GAP=20, TOP=90, BOT=120, CX=180, AMP=85, H=TOP+N*GAP+BOT;
+function pos(i){
+  var y=H-70-(i-1)*GAP, x=CX+AMP*Math.sin(i*0.45);
+  var dx=AMP*0.45*Math.cos(i*0.45);
+  return {x:x, y:y, a:Math.atan2(dx,GAP)*180/Math.PI};
+}
+
+var s='<defs>'+
+ '<g id="foot"><ellipse cx="0" cy="3" rx="5.5" ry="8"/><ellipse cx="0" cy="13" rx="4" ry="4.5"/>'+
+ '<circle cx="-4.6" cy="-7" r="1.9"/><circle cx="-1.9" cy="-9.6" r="1.9"/><circle cx="1.4" cy="-10" r="1.8"/>'+
+ '<circle cx="4" cy="-8.2" r="1.7"/><circle cx="6" cy="-4.8" r="1.5"/></g>'+
+ '<clipPath id="cc" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath>'+
+ '<clipPath id="cr" clipPathUnits="objectBoundingBox"><rect width="1" height="1" rx=".12"/></clipPath>'+
+ '</defs>';
+
+/* הכיסא בסוף הדרך */
+s+='<rect x="'+(CX-58)+'" y="8" width="116" height="116" rx="14" fill="#f6e7b8" stroke="#b8892b" stroke-width="3"/>'+
+   '<text x="'+CX+'" y="88" font-size="64" text-anchor="middle">🪑</text>'+
+   '<image href="'+CHAIR_IMG+'" x="'+(CX-55)+'" y="10" width="110" height="112" preserveAspectRatio="xMidYMid slice" clip-path="url(#cr)"/>'+
+   '<text x="'+CX+'" y="146" font-size="16" font-weight="bold" fill="#b8892b" text-anchor="middle">'+heb(ymd(WEDDING))+' · יום החופה</text>';
+
+/* הפסיעות והתאריכים */
+for(var i=1;i<=N;i++){
+  var p=pos(i), side=(i%2?1:-1), r=p.a*Math.PI/180;
+  var ox=9*Math.cos(r)*side, oy=9*Math.sin(r)*side;
+  var done=i<=cur;
+  s+='<use href="#foot" transform="translate('+(p.x+ox)+','+(p.y+oy)+') rotate('+p.a+') scale('+side+',1)" fill="'+(done?'#b8892b':'#d9d2c0')+'"/>';
+  var off=(i===cur)?40:1;
+  var left=p.x<CX;
+var t=heb(ymd(START)+(i-1)*DAY), sp=t.indexOf(" ");
+s+='<text text-anchor="middle" font-size="7" font-weight="bold" fill="'+(done?'#fff':'#4a4458')+'">'+
+   '<tspan x="'+(p.x+ox)+'" y="'+(p.y+oy-1)+'">'+t.slice(0,sp)+'</tspan>'+
+   '<tspan x="'+(p.x+ox)+'" y="'+(p.y+oy+8)+'">'+t.slice(sp+1)+'</tspan></text>';
+}
+
+/* החתן */
+var gp = cur>=1 ? pos(cur) : {x:CX, y:H-70+50};
+s+='<g id="groom"><circle cx="'+gp.x+'" cy="'+gp.y+'" r="30" fill="#fff" stroke="#b8892b" stroke-width="3"/>'+
+   '<text x="'+gp.x+'" y="'+(gp.y+14)+'" font-size="40" text-anchor="middle">🤵</text>'+
+   '<image href="'+GROOM_IMG+'" x="'+(gp.x-28)+'" y="'+(gp.y-28)+'" width="56" height="56" preserveAspectRatio="xMidYMid slice" clip-path="url(#cc)"/></g>';
+
+var svg=document.getElementById("road");
+svg.setAttribute("viewBox","0 0 360 "+H);
+svg.innerHTML=s;
+
+var info=document.getElementById("info");
+if(cur===0) info.textContent="הדרך מתחילה ב־"+heb(ymd(START));
+else if(cur<N) info.textContent="היום "+heb(ymd(today))+" · נותרו "+(N-cur)+" פסיעות";
+else info.textContent="היום יום החופה! מזל טוב!";
+
+try{ setTimeout(function(){ document.getElementById("groom").scrollIntoView({block:"center"}); },150); }catch(e){}
+</script>
+</body>
+</html>
